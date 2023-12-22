@@ -3,7 +3,7 @@ Krzysztof Dobrucki
 268507
 Informatyka Algorytmiczna
 Semestr 5
-Jezyki Formalne i Techniki Translacji
+Algorytmy Metaheurystyczne
 Laboratorium
 Lista 1
 */
@@ -104,28 +104,34 @@ void make_distances_board(int data_size, vector<vector<int>> &distances, vector<
     }
 }
 
-int save_mst(const std::vector<int> &parent, const std::vector<std::vector<int>> &graph, const std::string &filename)
-{
+// Funkcja do zapisu danych do pliku
+void save_mst(const std::vector<int>& parent, const std::vector<std::vector<int>>& graph, const std::string& filename) {
     std::ofstream outFile(filename);
 
-    if (!outFile.is_open())
-    {
-        std::cerr << "output error!" << std::endl;
-        return -1;
+    if (!outFile.is_open()) {
+        std::cerr << "Błąd podczas otwierania pliku do zapisu." << std::endl;
+        return;
     }
 
     int V = parent.size();
-    int totalWeight = 0;
 
     outFile << "v1;v2;w" << std::endl;
 
-    for (int i = 1; i < V; ++i)
-    {
-        totalWeight += graph[i][parent[i]];
+    for (int i = 1; i < V; ++i) {
         outFile << parent[i] + 1 << ";" << i + 1 << ";" << graph[i][parent[i]] << std::endl;
     }
 
     outFile.close();
+}
+
+// Funkcja do zwracania policzonej wartości
+int calculate_mst_value(const std::vector<int>& parent, const std::vector<std::vector<int>>& graph) {
+    int V = parent.size();
+    int totalWeight = 0;
+
+    for (int i = 1; i < V; ++i) {
+        totalWeight += graph[i][parent[i]];
+    }
 
     return totalWeight;
 }
@@ -175,7 +181,8 @@ vector<int> primMST(const std::vector<std::vector<int>> &graph)
     return parent;
 }
 
-int generateRandomNumber(int n) {
+int generateRandomNumber(int n)
+{
     // Inicjalizacja generatora Mersenne Twister
     std::random_device rd;
     std::mt19937 gen(rd());
@@ -189,7 +196,8 @@ int generateRandomNumber(int n) {
     return random_number;
 }
 
-std::pair<int, int> generateTwoDifferentRandomNumbers(int n) {
+std::pair<int, int> generateTwoDifferentRandomNumbers(int n)
+{
     // Inicjalizacja generatora Mersenne Twister
     std::random_device rd;
     std::mt19937 gen(rd());
@@ -201,24 +209,27 @@ std::pair<int, int> generateTwoDifferentRandomNumbers(int n) {
 
     // Losuj num2 tak długo, aż będzie różne od num1
     int num2;
-    do {
+    do
+    {
         num2 = dis(gen);
     } while (num2 == num1);
 
-    if(num1 < num2)
+    if (num1 < num2)
         return {num1, num2};
     else
         return {num2, num1};
 }
 
-std::vector<int> generateRandomPermutation(int n) {
+std::vector<int> generateRandomPermutation(int n)
+{
     // Inicjalizacja generatora Mersenne Twister
     std::random_device rd;
     std::mt19937 gen(rd());
 
     // Tworzenie wektora od 0 do n-1
     std::vector<int> permutation(n);
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0; i < n; ++i)
+    {
         permutation[i] = i;
     }
 
@@ -242,28 +253,30 @@ void DFS(const std::vector<std::vector<int>> &graph, int v, std::vector<bool> &v
     }
 }
 
-int save_mst_tsp(std::vector<int> travel_order, std::vector<std::vector<int>> &distances, const std::string &filename)
-{
+void save_tsp(const std::vector<int>& travel_order, const std::vector<std::vector<int>>& distances, const std::string& filename) {
     std::ofstream outFile(filename);
 
-    if (!outFile.is_open())
-    {
-        std::cerr << "output error!" << std::endl;
-        return -1;
+    if (!outFile.is_open()) {
+        std::cerr << "Błąd podczas otwierania pliku do zapisu." << std::endl;
+        return;
     }
 
     outFile << "v1;v2;w" << std::endl;
-    int sum = 0;
-    for (int i = 1; i < travel_order.size(); i++)
-    {
-        sum += distances[travel_order[i - 1]][travel_order[i]];
-        outFile << travel_order[i - 1] + 1 << ";" << travel_order[i] + 1 << ";" << distances[travel_order[i - 1]][travel_order[i]] << std::endl;
-    }
-    sum += distances[travel_order[travel_order.size() - 1]][travel_order[0]];
-    outFile << travel_order[travel_order.size() - 1] + 1 << ";" << travel_order[0] + 1 << ";" << distances[travel_order[travel_order.size() - 1]][travel_order[0]] << std::endl;
-    outFile.close();
+    for (int i = 1; i < travel_order.size(); ++i) {
+        int city1 = travel_order[i - 1] + 1;
+        int city2 = travel_order[i] + 1;
+        int weight = distances[travel_order[i - 1]][travel_order[i]];
 
-    return sum;
+        outFile << city1 << ";" << city2 << ";" << weight << std::endl;
+    }
+
+    // Connect last to first:
+    int lastCity = travel_order.back() + 1;
+    int firstCity = travel_order.front() + 1;
+    int lastToFirstWeight = distances[travel_order.back()][travel_order.front()];
+    outFile << lastCity << ";" << firstCity << ";" << lastToFirstWeight << std::endl;
+
+    outFile.close();
 }
 
 vector<int> createGraphFromMST(const std::vector<int> &parent, const std::vector<std::vector<int>> &mstGraph, const int data_size, const int start_point)
@@ -287,16 +300,20 @@ vector<int> createGraphFromMST(const std::vector<int> &parent, const std::vector
 
 /*KONIEC LISTY ZERO ^^^ - vvv POCZATEK LISTY PIERWSZEJ*/
 
-int travel_order_value(const std::vector<int> travel_order, const std::vector<std::vector<int>> &distances, const int data_size){
+int travel_order_value(const std::vector<int> travel_order, const std::vector<std::vector<int>> &distances, const int data_size)
+{
     int travel_order_value = 0;
-    for(int i=1; i<data_size; i++){
-        travel_order_value += distances[travel_order[i-1]][travel_order[i]];
+    for (int i = 1; i < data_size; i++)
+    {
+        travel_order_value += distances[travel_order[i - 1]][travel_order[i]];
     }
-    return travel_order_value += distances[travel_order[0]][travel_order[data_size-1]];
+    return travel_order_value += distances[travel_order[0]][travel_order[data_size - 1]];
 }
 
-std::vector<int> invert(std::vector<int> state, int i, int j) {
-    while (i < j) {
+std::vector<int> invert(std::vector<int> state, int i, int j)
+{
+    while (i < j)
+    {
         std::swap(state[i], state[j]);
         i++;
         j--;
@@ -304,48 +321,59 @@ std::vector<int> invert(std::vector<int> state, int i, int j) {
     return state;
 }
 
-std::tuple <vector<int>, int, int> local_search(const std::vector<int> travel_order, const std::vector<std::vector<int>> &distances, const int data_size, const int flag = -1){
+std::tuple<vector<int>, int, int> local_search(const std::vector<int> travel_order, const std::vector<std::vector<int>> &distances, const int data_size, const int flag = -1)
+{
     vector<int> current_state = travel_order;
     int current_value = travel_order_value(travel_order, distances, data_size);
     vector<int> candidate_state = travel_order;
     int candidate_value = current_value;
     int counter = 0;
-    do{
+    do
+    {
         current_value = candidate_value;
         current_state = candidate_state;
-        if(flag == -1){
-            for(int i = 0; i < data_size -1 ; i++){
-                for(int j = i + 1; j < data_size; j++){
+        if (flag == -1)
+        {
+            for (int i = 0; i < data_size - 1; i++)
+            {
+                for (int j = i + 1; j < data_size; j++)
+                {
                     vector<int> tmp_state = invert(current_state, i, j);
                     int tmp_value = travel_order_value(tmp_state, distances, data_size);
-                    if(tmp_value < candidate_value){
+                    if (tmp_value < candidate_value)
+                    {
                         candidate_state = tmp_state;
                         candidate_value = tmp_value;
                     }
                 }
             }
         }
-        else{
-            for(int i =0 ;i<flag; i++){
+        else
+        {
+            for (int i = 0; i < flag; i++)
+            {
                 pair<int, int> tmp_invert_points = generateTwoDifferentRandomNumbers(data_size);
                 vector<int> tmp_state = invert(current_state, tmp_invert_points.first, tmp_invert_points.second);
                 int tmp_value = travel_order_value(tmp_state, distances, data_size);
-                if(tmp_value < candidate_value){
+                if (tmp_value < candidate_value)
+                {
                     candidate_state = tmp_state;
                     candidate_value = tmp_value;
                 }
             }
         }
         counter++;
-    }while(current_value > candidate_value);
+    } while (current_value > candidate_value);
 
     return {current_state, current_value, counter};
 }
 
 int ls_mst(const std::vector<int> mst, const std::vector<std::vector<int>> &distances, const int data_size, const std::string &filename)
 {
-    std::vector<std::tuple <vector<int>, int, int>> results;
-    for(int i = 0; i<sqrt(data_size); i++){
+    auto start = std::chrono::high_resolution_clock::now();
+    std::vector<std::tuple<vector<int>, int, int>> results;
+    for (int i = 0; i < sqrt(data_size); i++)
+    {
         /* a) */
         int start_point = generateRandomNumber(data_size);
         /* b) */
@@ -356,7 +384,8 @@ int ls_mst(const std::vector<int> mst, const std::vector<std::vector<int>> &dist
     /* find avg */
     long long tsp_avg_value = 0;
     long long counter_avg_value = 0;
-    for(int i=0; i<results.size(); i++){
+    for (int i = 0; i < results.size(); i++)
+    {
         tsp_avg_value += std::get<1>(results[i]);
         counter_avg_value += std::get<2>(results[i]);
     }
@@ -366,24 +395,31 @@ int ls_mst(const std::vector<int> mst, const std::vector<std::vector<int>> &dist
     vector<int> tsp_best_order;
     long long tsp_best_value = numeric_limits<int>::max();
     long long counter_best_value = numeric_limits<int>::max();
-    for(int i=0; i<results.size(); i++){
-        if(std::get<1>(results[i]) < tsp_best_value){
-            tsp_best_order =std::get<0>(results[i]);
+    for (int i = 0; i < results.size(); i++)
+    {
+        if (std::get<1>(results[i]) < tsp_best_value)
+        {
+            tsp_best_order = std::get<0>(results[i]);
             tsp_best_value = std::get<1>(results[i]);
             counter_best_value = std::get<2>(results[i]);
         }
     }
+    auto end = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::duration<double>>(end - start);
+
+    save_tsp(tsp_best_order, distances, filename);
 
     cout << "\n====================================\n\n";
-    cout << "Zadanie 1:\n";
+    cout << "Zadanie 1: - " << duration.count() << " s\n";
     cout << "TSP average value: " << tsp_avg_value << "\n";
     cout << "Counter average value: " << counter_avg_value << "\n";
     cout << "\n";
     cout << "TSP best value: " << tsp_best_value << "\n";
     cout << "Counter best value: " << counter_best_value << "\n";
     cout << "Best found TSP:\n";
-    for(int i = 0; i<tsp_best_order.size(); i++){
-        cout<< tsp_best_order[i] << "; ";
+    for (int i = 0; i < tsp_best_order.size(); i++)
+    {
+        cout << tsp_best_order[i] << "; ";
     }
     cout << "\n\n====================================\n";
 
@@ -392,8 +428,10 @@ int ls_mst(const std::vector<int> mst, const std::vector<std::vector<int>> &dist
 
 int ls_rnd_all(const std::vector<int> mst, const std::vector<std::vector<int>> &distances, const int data_size, const std::string &filename)
 {
-    std::vector<std::tuple <vector<int>, int, int>> results;
-    for(int i = 0; i<sqrt(data_size); i++){
+    auto start = std::chrono::high_resolution_clock::now();
+    std::vector<std::tuple<vector<int>, int, int>> results;
+    for (int i = 0; i < sqrt(data_size); i++)
+    {
         /* a) */
         vector<int> travel_order = generateRandomPermutation(data_size);
         /* b) */
@@ -402,7 +440,8 @@ int ls_rnd_all(const std::vector<int> mst, const std::vector<std::vector<int>> &
     /* find avg */
     long long tsp_avg_value = 0;
     long long counter_avg_value = 0;
-    for(int i=0; i<results.size(); i++){
+    for (int i = 0; i < results.size(); i++)
+    {
         tsp_avg_value += std::get<1>(results[i]);
         counter_avg_value += std::get<2>(results[i]);
     }
@@ -412,24 +451,31 @@ int ls_rnd_all(const std::vector<int> mst, const std::vector<std::vector<int>> &
     vector<int> tsp_best_order;
     long long tsp_best_value = numeric_limits<int>::max();
     long long counter_best_value = numeric_limits<int>::max();
-    for(int i=0; i<results.size(); i++){
-        if(std::get<1>(results[i]) < tsp_best_value){
-            tsp_best_order =std::get<0>(results[i]);
+    for (int i = 0; i < results.size(); i++)
+    {
+        if (std::get<1>(results[i]) < tsp_best_value)
+        {
+            tsp_best_order = std::get<0>(results[i]);
             tsp_best_value = std::get<1>(results[i]);
             counter_best_value = std::get<2>(results[i]);
         }
     }
+    auto end = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::duration<double>>(end - start);
+
+    save_tsp(tsp_best_order, distances, filename);
 
     cout << "\n====================================\n\n";
-    cout << "Zadanie 2:\n";
+    cout << "Zadanie 2: - " << duration.count() << " s\n";
     cout << "TSP average value: " << tsp_avg_value << "\n";
     cout << "Counter average value: " << counter_avg_value << "\n";
     cout << "\n";
     cout << "TSP best value: " << tsp_best_value << "\n";
     cout << "Counter best value: " << counter_best_value << "\n";
     cout << "Best found TSP:\n";
-    for(int i = 0; i<tsp_best_order.size(); i++){
-        cout<< tsp_best_order[i] << "; ";
+    for (int i = 0; i < tsp_best_order.size(); i++)
+    {
+        cout << tsp_best_order[i] << "; ";
     }
     cout << "\n\n====================================\n";
 
@@ -438,8 +484,10 @@ int ls_rnd_all(const std::vector<int> mst, const std::vector<std::vector<int>> &
 
 int ls_rnd_part(const std::vector<int> mst, const std::vector<std::vector<int>> &distances, const int data_size, const std::string &filename)
 {
-    std::vector<std::tuple <vector<int>, int, int>> results;
-    for(int i = 0; i<sqrt(data_size); i++){
+    auto start = std::chrono::high_resolution_clock::now();
+    std::vector<std::tuple<vector<int>, int, int>> results;
+    for (int i = 0; i < sqrt(data_size); i++)
+    {
         /* a) */
         vector<int> travel_order = generateRandomPermutation(data_size);
         /* b) */
@@ -448,7 +496,8 @@ int ls_rnd_part(const std::vector<int> mst, const std::vector<std::vector<int>> 
     /* find avg */
     long long tsp_avg_value = 0;
     long long counter_avg_value = 0;
-    for(int i=0; i<results.size(); i++){
+    for (int i = 0; i < results.size(); i++)
+    {
         tsp_avg_value += std::get<1>(results[i]);
         counter_avg_value += std::get<2>(results[i]);
     }
@@ -458,24 +507,31 @@ int ls_rnd_part(const std::vector<int> mst, const std::vector<std::vector<int>> 
     vector<int> tsp_best_order;
     long long tsp_best_value = numeric_limits<int>::max();
     long long counter_best_value = numeric_limits<int>::max();
-    for(int i=0; i<results.size(); i++){
-        if(std::get<1>(results[i]) < tsp_best_value){
-            tsp_best_order =std::get<0>(results[i]);
+    for (int i = 0; i < results.size(); i++)
+    {
+        if (std::get<1>(results[i]) < tsp_best_value)
+        {
+            tsp_best_order = std::get<0>(results[i]);
             tsp_best_value = std::get<1>(results[i]);
             counter_best_value = std::get<2>(results[i]);
         }
     }
+    auto end = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::duration<double>>(end - start);
+
+    save_tsp(tsp_best_order, distances, filename);
 
     cout << "\n====================================\n\n";
-    cout << "Zadanie 3:\n";
+    cout << "Zadanie 3 - " << duration.count() << " s\n";
     cout << "TSP average value: " << tsp_avg_value << "\n";
     cout << "Counter average value: " << counter_avg_value << "\n";
     cout << "\n";
     cout << "TSP best value: " << tsp_best_value << "\n";
     cout << "Counter best value: " << counter_best_value << "\n";
     cout << "Best found TSP:\n";
-    for(int i = 0; i<tsp_best_order.size(); i++){
-        cout<< tsp_best_order[i] << "; ";
+    for (int i = 0; i < tsp_best_order.size(); i++)
+    {
+        cout << tsp_best_order[i] << "; ";
     }
     cout << "\n\n====================================\n";
 
@@ -499,28 +555,23 @@ int main(int argc, char *argv[])
 
     /*computing MST*/
     vector<int> mst = primMST(distances);
-    int mst_value = save_mst(mst, distances, file_name + ".mst.csv");
-    cout << "Value of MST: " << mst_value << "\n";
-
-
-    //--------------------------------------------------------------------------------------------------------
-    /*TSP based on MST - to niepotrzebne w tym zadaniu!*/
-    //vector<int> travel_order = createGraphFromMST(mst, distances, data_size);
-    //int tsp_based_on_mst_value = save_mst_tsp(travel_order, distances, file_name + ".tsp.csv");
-    //cout << "Value of TSP based on MST: " << tsp_based_on_mst_value << "\n";
-    //for(int i=0; i<travel_order.size(); i++){
-    //    cout<<travel_order[i]<<" ";
-    //}
-    //--------------------------------------------------------------------------------------------------------
+    save_mst(mst, distances, file_name + ".mst.csv");
+    cout << "Value of MST: " << calculate_mst_value(mst, distances) << "\n";
 
     /*Zadanie 1.*/
-    int control_1 = ls_mst(mst, distances, data_size, file_name + ".1.csv");
+    if(ls_mst(mst, distances, data_size, file_name + ".1.csv") != 0){
+        cout << "\033[1;31m" << "ERROR in Task 1!\n" << "\033[0m";
+    }
 
     /*Zadanie 2.*/
-    int control_2 = ls_rnd_all(mst, distances, data_size, file_name + ".1.csv");
+    if(ls_rnd_all(mst, distances, data_size, file_name + ".2.csv") != 0){
+        cout << "\033[1;31m" << "ERROR in Task 2!\n" << "\033[0m";
+    }
 
     /*Zadanie 3.*/
-    int control_3 = ls_rnd_part(mst, distances, data_size, file_name + ".1.csv");
+    if(ls_rnd_part(mst, distances, data_size, file_name + ".3.csv") != 0){
+        cout << "\033[1;31m" << "ERROR in Task 3!\n" << "\033[0m";
+    }
 
     return 0;
 }
