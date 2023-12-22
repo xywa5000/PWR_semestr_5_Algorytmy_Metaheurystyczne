@@ -3,9 +3,9 @@ Krzysztof Dobrucki
 268507
 Informatyka Algorytmiczna
 Semestr 5
-Jezyki Formalne i Techniki Translacji
+Algorytmy Metaheurystyczne
 Laboratorium
-Lista 1
+Lista 0
 */
 #include <bits/stdc++.h>
 
