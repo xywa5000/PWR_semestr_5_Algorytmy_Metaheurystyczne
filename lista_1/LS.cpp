@@ -6,6 +6,7 @@ Semestr 5
 Algorytmy Metaheurystyczne
 Laboratorium
 Lista 1
+Local Search
 */
 #include <bits/stdc++.h>
 
@@ -297,8 +298,6 @@ vector<int> createGraphFromMST(const std::vector<int> &parent, const std::vector
 
     return traversalOrder;
 }
-
-/*KONIEC LISTY ZERO ^^^ - vvv POCZATEK LISTY PIERWSZEJ*/
 
 int travel_order_value(const std::vector<int> travel_order, const std::vector<std::vector<int>> &distances, const int data_size)
 {
