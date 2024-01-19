@@ -1,0 +1,19 @@
+NAME : abc10
+COMMENT : data set with 10 points
+COMMENT : PWR
+COMMENT : Contributed by Krzysztof Dobrucki
+TYPE : TSP
+DIMENSION : 10
+EDGE_WEIGHT_TYPE : EUC_2D
+NODE_COORD_SECTION
+1 1 1
+2 1 4
+3 3 6
+4 5 4
+5 6 6
+6 2 8
+7 6 9
+8 9 6
+9 8 3
+10 6 1
+EOF
