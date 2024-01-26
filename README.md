@@ -78,18 +78,18 @@ EOF                         # end of file
 ```
 
 
-### lista_0
+### list_0
 
 Zeroth list - creating a Hamiltonian cycle based on depth-first search of the minimum spanning tree.
 
-### lista_1
+### list_1
 
 First list - **Local Search Algorithm** using the neighborhood type $invert(\pi, i, j)$. Exploration of different initial conditions and neighborhood search parameters.
 
-### lista_2
+### list_2
 
 Second list - **Simulated Annealing Algorithm** and **Tabu Search Algorithm**. Exploration of different combinations of initial conditions and input parameters.
 
-### lista_3
+### list_3
 
 Third list - **Population-based Algorithms** and **Genetic Algorithms**. Exploration of different types of crossover and mutation, as well as the application of the **Island Algorithm**.
