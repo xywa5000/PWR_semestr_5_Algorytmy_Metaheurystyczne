@@ -8,9 +8,16 @@ Laboratorium
 Lista 3
 Genetic Algorithm + memetic and islands models
 */
+
 #include <bits/stdc++.h>
+#include <iostream>
+#include <thread>
+#include <vector>
+#include <functional>
 
 using namespace std;
+
+//============================= UTILS_BEGIN ======================================================//
 
 bool isConvertibleToInt(const std::string &str)
 {
@@ -82,6 +89,35 @@ void save_input_data(vector<pair<int, int>> &input, const std::string &filename)
     outFile.close();
 }
 
+void save_tsp(const std::vector<int> &travel_order, const std::vector<std::vector<int>> &distances, const std::string &filename)
+{
+    std::ofstream outFile(filename);
+
+    if (!outFile.is_open())
+    {
+        std::cerr << "Błąd podczas otwierania pliku do zapisu." << std::endl;
+        return;
+    }
+
+    outFile << "v1;v2;w" << std::endl;
+    for (int i = 1; i < travel_order.size(); ++i)
+    {
+        int city1 = travel_order[i - 1] + 1;
+        int city2 = travel_order[i] + 1;
+        int weight = distances[travel_order[i - 1]][travel_order[i]];
+
+        outFile << city1 << ";" << city2 << ";" << weight << std::endl;
+    }
+
+    // Connect last to first:
+    int lastCity = travel_order.back() + 1;
+    int firstCity = travel_order.front() + 1;
+    int lastToFirstWeight = distances[travel_order.back()][travel_order.front()];
+    outFile << lastCity << ";" << firstCity << ";" << lastToFirstWeight << std::endl;
+
+    outFile.close();
+}
+
 void make_distances_board(int data_size, vector<vector<int>> &distances, vector<pair<int, int>> &input)
 {
     for (int i = 0; i < data_size; ++i)
@@ -104,6 +140,10 @@ void make_distances_board(int data_size, vector<vector<int>> &distances, vector<
         }
     }
 }
+
+//============================= UTILS_END ========================================================//
+
+//============================= GENERATORS_BEGIN =================================================//
 
 int generateRandomNumber(int n)
 {
@@ -178,34 +218,9 @@ double generateRandomProbability()
     return random_number;
 }
 
-void save_tsp(const std::vector<int> &travel_order, const std::vector<std::vector<int>> &distances, const std::string &filename)
-{
-    std::ofstream outFile(filename);
+//============================= GENERATORS_END ===================================================//
 
-    if (!outFile.is_open())
-    {
-        std::cerr << "Błąd podczas otwierania pliku do zapisu." << std::endl;
-        return;
-    }
-
-    outFile << "v1;v2;w" << std::endl;
-    for (int i = 1; i < travel_order.size(); ++i)
-    {
-        int city1 = travel_order[i - 1] + 1;
-        int city2 = travel_order[i] + 1;
-        int weight = distances[travel_order[i - 1]][travel_order[i]];
-
-        outFile << city1 << ";" << city2 << ";" << weight << std::endl;
-    }
-
-    // Connect last to first:
-    int lastCity = travel_order.back() + 1;
-    int firstCity = travel_order.front() + 1;
-    int lastToFirstWeight = distances[travel_order.back()][travel_order.front()];
-    outFile << lastCity << ";" << firstCity << ";" << lastToFirstWeight << std::endl;
-
-    outFile.close();
-}
+//============================= TSP_TOOLS_BEGIN ==================================================//
 
 int travel_order_value(const std::vector<int> travel_order, const std::vector<std::vector<int>> &distances, const int data_size)
 {
@@ -243,7 +258,40 @@ std::vector<int> insert(std::vector<int> state)
     return state;
 }
 
-//====================================START_Crosing========================================//
+pair<int, std::vector<int>> local_search(const std::vector<int> travel_order, const std::vector<std::vector<int>> &distances, const int data_size, const int pi)
+{
+    pair<int, std::vector<int>> best_solution(std::make_pair(0, std::vector<int>(data_size)));
+    best_solution.first = travel_order_value(travel_order, distances, data_size);
+    best_solution.second = travel_order;
+    vector<int> candidate_state = best_solution.second;
+    int candidate_value = best_solution.first;
+
+    for (int i = 0; i < pi; i++)
+    {
+        best_solution.first = candidate_value;
+        best_solution.second = candidate_state;
+
+        for (int i = 0; i < data_size - 1; i++)
+        {
+            for (int j = i + 1; j < data_size; j++)
+            {
+                vector<int> tmp_state = invert(best_solution.second, i, j);
+                int tmp_value = travel_order_value(tmp_state, distances, data_size);
+                if (tmp_value < candidate_value)
+                {
+                    candidate_state = tmp_state;
+                    candidate_value = tmp_value;
+                }
+            }
+        }
+    }
+
+    return best_solution;
+}
+
+//============================= TSP_TOOLS_END ====================================================//
+
+//============================= CROSSOVER_BEGIN ==================================================//
 
 pair<std::vector<int>, std::vector<int>> PMX(std::vector<int> first, std::vector<int> second)
 {
@@ -379,41 +427,9 @@ pair<std::vector<int>, std::vector<int>> CX(std::vector<int> first, std::vector<
     return std::make_pair(child1, child2);
 }
 
-//====================================END_Crosing==========================================//
+//============================= CROSSOVER_END ====================================================//
 
-//==================================== LS ================================================//
-
-pair<int, std::vector<int>> local_search(const std::vector<int> travel_order, const std::vector<std::vector<int>> &distances, const int data_size, const int pi)
-{
-    pair<int, std::vector<int>> best_solution(std::make_pair(0, std::vector<int>(data_size)));
-    best_solution.first = travel_order_value(travel_order, distances, data_size);
-    best_solution.second = travel_order;
-    vector<int> candidate_state = best_solution.second;
-    int candidate_value = best_solution.first;
- 
-    for(int i = 0; i < pi; i++){
-        best_solution.first = candidate_value;
-        best_solution.second = candidate_state;
-
-        for (int i = 0; i < data_size - 1; i++)
-        {
-            for (int j = i + 1; j < data_size; j++)
-            {
-                vector<int> tmp_state = invert(best_solution.second, i, j);
-                int tmp_value = travel_order_value(tmp_state, distances, data_size);
-                if (tmp_value < candidate_value)
-                {
-                    candidate_state = tmp_state;
-                    candidate_value = tmp_value;
-                }
-            }
-        }
-    }
-
-    return best_solution;
-}
-
-//==================================== END_LS ================================================//
+//============================= GENETIC_ALGORITHM_BEGIN ==========================================//
 
 vector<double> create_probability_vector(const int data_size)
 {
@@ -463,8 +479,6 @@ vector<vector<pair<int, int>>> selection(const vector<double> &probability_vecto
         {
             double p1 = generateRandomProbability();
             double p2 = generateRandomProbability();
-            int first = 0;
-            int second = 0;
             for (int k = gamma - 2; k >= 0; k--)
             {
                 if (probability_vector[k] < p1)
@@ -504,6 +518,66 @@ vector<vector<pair<int, std::vector<int>>>> crossover(const vector<vector<pair<i
     }
 
     return new_generation;
+}
+
+vector<pair<int, int>> special_selection(const vector<double> &probability_vector, const int beta, const int gamma)
+{
+    vector<pair<int, int>> selected_pairs(beta);
+    double p1 = generateRandomProbability();
+    double p2 = generateRandomProbability();
+    int first = 0;
+    int second = 0;
+    for (int k = gamma - 2; k >= 0; k--)
+    {
+        if (probability_vector[k] < p1)
+            selected_pairs[0].first = k + 1;
+        if (probability_vector[k] < p2)
+            selected_pairs[beta - 1].second = k + 1;
+    }
+    for (int i = 1; i < beta; i++)
+    {
+        double p1 = generateRandomProbability();
+        double p2 = generateRandomProbability();
+        for (int k = gamma - 2; k >= 0; k--)
+        {
+            if (probability_vector[k] < p1)
+                selected_pairs[i].first = k + 1;
+            if (probability_vector[k] < p2)
+                selected_pairs[i - 1].second = k + 1;
+        }
+    }
+
+    return selected_pairs;
+}
+
+void special_crossover(vector<vector<pair<int, std::vector<int>>>> &population, const vector<pair<int, int>> selected_pairs, const string &alfa, const int beta, const int gamma)
+{
+    for (int i = 0; i < beta; i++)
+    {
+        pair<std::vector<int>, std::vector<int>> child;
+        if (alfa == "PMX")
+        {
+            child = PMX(population[i][selected_pairs[i].first].second, population[i][selected_pairs[i].second].second);
+        }
+        else if (alfa == "OX")
+        {
+            child = OX(population[i][selected_pairs[i].first].second, population[i][selected_pairs[i].second].second);
+        }
+        else
+        {
+            child = CX(population[i][selected_pairs[i].first].second, population[i][selected_pairs[i].second].second);
+        }
+        if (i != beta - 1)
+        {
+            population[i][0].second = child.first;
+            population[i + 1][1].second = child.second;
+        }
+        else
+        {
+            population[i][0].second = child.first;
+            population[0][1].second = child.second;
+        }
+    }
 }
 
 vector<vector<pair<int, std::vector<int>>>> mutation(const vector<vector<pair<int, std::vector<int>>>> &population, const int data_size, const int beta, const int gamma, const double sigma)
@@ -570,9 +644,7 @@ pair<int, std::vector<int>> find_best(pair<int, std::vector<int>> best_solution,
     return best_solution;
 }
 
-//=============================== GA =================================================================================//
-
-int genetic_algorithm(const std::vector<std::vector<int>> &distances, const int data_size, const std::string &filename, const std::string &alfa, const int beta, const int gamma, const int delta, const int pi, const int sigma, const int omega)
+int genetic_algorithm(const std::vector<std::vector<int>> &distances, const int data_size, const std::string &filename, const std::string &alfa, const int beta, const int gamma, const int delta, const int pi, const int sigma, const int omega, const bool mt)
 {
     vector<vector<pair<int, std::vector<int>>>> population = create_start_population(distances, data_size, beta, gamma);
     vector<double> probability_vector = create_probability_vector(data_size);
@@ -587,8 +659,8 @@ int genetic_algorithm(const std::vector<std::vector<int>> &distances, const int 
         else
         {
             // TODO
-            // special_selection();
-            // special_crossing();
+            vector<pair<int, int>> selected_pairs = special_selection(probability_vector, beta, gamma);
+            special_crossover(population, selected_pairs, alfa, beta, gamma);
         }
         population = mutation(population, data_size, beta, gamma, sigma);
         evaluation(distances, data_size, population, beta, gamma);
@@ -596,18 +668,25 @@ int genetic_algorithm(const std::vector<std::vector<int>> &distances, const int 
         best_solution = find_best(best_solution, population, beta, gamma);
 
         if ((((i + 1) * 100) / omega) % 10 == 0)
-            std::cout << "Progress: " << ((i + 1) * 100) / omega << "%" << "\n";
+            std::cout << alfa << " progress: " << ((i + 1) * 100) / omega << "%"
+                      << "\n";
     }
 
-    cout << "Best solution value: \n" << best_solution.first << "\n";
-    cout << "Best solution order: \n";
-    for (int i = 0; i < data_size; i++)
-        cout << best_solution.second[i] << " ";
+    save_tsp(best_solution.second, distances, filename + "." + alfa + ".csv");
+
+    cout << alfa << " Best solution value: \n"
+         << best_solution.first << "\n";
+    if (!mt)
+    {
+        cout << "Best solution order: \n";
+        for (int i = 0; i < data_size; i++)
+            cout << best_solution.second[i] << " ";
+    }
 
     return 0;
 }
 
-//============================= END_GA ================================================================================//
+//============================= GENETIC_ALGORITHM_END ============================================//
 
 int main(int argc, char *argv[])
 {
@@ -615,8 +694,10 @@ int main(int argc, char *argv[])
     int data_size;
     vector<pair<int, int>> graph;
     vector<vector<int>> distances;
+
+    /*arguments*/
     string file_name = argv[1];       // nazwa pliku wejściowego
-    string alfa = argv[2];            // typ krzyżowania                   - PMX; OX; CX
+    string alfa = argv[2];            // typ krzyżowania                   - PMX; OX; CX; ALL
     int beta = std::stoi(argv[3]);    // liczba wysp                       - beta > 0
     int gamma = std::stoi(argv[4]);   // liczba osobników na wyspę         - gamma > 0 AND 2 | gamma
     int delta = std::stoi(argv[5]);   // crossover wysp (co ile iteracji)  - delta > 0
@@ -632,10 +713,23 @@ int main(int argc, char *argv[])
     make_distances_board(data_size, distances, graph);
 
     /*Start genetic algorithm*/
-    genetic_algorithm(distances, data_size, file_name, alfa, beta, gamma, delta, pi, sigma, omega);
-    // if(genetic_algorithm(distances, data_size, file_name, alfa, beta, gamma, delta, pi, sigma, omega) != 0){
-    //     cout << "\033[1;31m" << "ERROR in Task 1!\n" << "\033[0m";
-    // }
+    if (alfa != "ALL")
+    {
+        genetic_algorithm(distances, data_size, file_name, alfa, beta, gamma, delta, pi, sigma, omega, false);
+    }
+    else
+    {
+        std::thread thread1([&]()
+                            { return genetic_algorithm(distances, data_size, file_name, "PMX", beta, gamma, delta, pi, sigma, omega, true); });
+        std::thread thread2([&]()
+                            { return genetic_algorithm(distances, data_size, file_name, "CX", beta, gamma, delta, pi, sigma, omega, true); });
+        std::thread thread3([&]()
+                            { return genetic_algorithm(distances, data_size, file_name, "OX", beta, gamma, delta, pi, sigma, omega, true); });
+
+        thread1.join();
+        thread2.join();
+        thread3.join();
+    }
 
     return 0;
 }
