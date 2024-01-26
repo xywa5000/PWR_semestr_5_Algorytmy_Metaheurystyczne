@@ -1,11 +1,15 @@
 # PWR_semestr_5_Algorytmy_Metaheurystyczne
 
 ***
+
+scroll down to see the english version
+
+***
 # PL
 
 ## Ogólny opis
 
-Repozytorium do kursu Algorytmy Metaheurystyczne realizowanego na Politechnice Wrocławskiej, wydział Informatyki i Telekomunikacji, kierunek Informatyka Algorytmiczna. Kurs realizowany podczas 5. semestru studiów w semestrze ziomowym 2023/2024. KOlejne listy to różne spojrzenia na próbę rozwiązania problemu komiwojażera.
+Repozytorium do kursu Algorytmy Metaheurystyczne realizowanego na Politechnice Wrocławskiej, wydział Informatyki i Telekomunikacji, kierunek Informatyka Algorytmiczna. Kurs realizowany podczas 5. semestru studiów w semestrze ziomowym 2023/2024. Kolejne listy to różne spojrzenia na próbę rozwiązania problemu komiwojażera.
 
 ## Struktura repozytorium
 
