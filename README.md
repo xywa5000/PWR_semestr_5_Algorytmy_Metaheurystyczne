@@ -1,5 +1,11 @@
 # PWR_semestr_5_Algorytmy_Metaheurystyczne
 
+Politechnika Wrocławska\
+Wydział Informatyki i Telekomunikacji - W04\
+Informatyka Algorytmiczna\
+Semestr 5 - zimowy 2023/24\
+Algorytmy Metaheurystyczne
+
 ***
 
 scroll down to see the english version
