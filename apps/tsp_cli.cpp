@@ -6,6 +6,7 @@
 #include "tsp/solvers/LocalSearch.hpp"
 #include "tsp/solvers/SimulatedAnnealing.hpp"
 #include "tsp/solvers/TabuSearch.hpp"
+#include "tsp/solvers/GeneticAlgorithm.hpp"
 
 #include <iostream>
 #include <string>
@@ -14,17 +15,27 @@
 
 void print_usage(const char* prog_name) {
     std::cout << "Usage: " << prog_name << " <path_to_tsp_file> [options]\n\n"
-              << "Options:\n"
-              << "  --solver <ls_best|ls_first|sa|ts|mst> Select algorithm (default: ls_best)\n"
-              << "  --init <mst|random>                   Initial solution method (default: mst)\n"
-              << "  --alpha <val>                         Hyperparameter alpha (SA temp multiplier / TS tenure factor)\n"
-              << "  --beta <val>                          Hyperparameter beta (SA cooling rate / TS stop factor)\n"
-              << "  --gamma <val>                         Hyperparameter gamma (SA epoch factor)\n"
-              << "  --delta <val>                         Hyperparameter delta (SA stop factor)\n"
-              << "  --sample <N>                          Neighborhood sample size for TS (0 = full, default: 0)\n"
-              << "  --seed <N>                            Random seed (default: 42)\n"
-              << "  --export <prefix>                     Export solution and convergence CSV files\n"
-              << "  --help                                Display this help message\n";
+              << "General Options:\n"
+              << "  --solver <ls_best|ls_first|sa|ts|ga|mst> Select algorithm (default: ls_best)\n"
+              << "  --init <mst|random>                     Initial solution method (default: mst)\n"
+              << "  --seed <N>                              Random seed (default: 42)\n"
+              << "  --export <prefix>                       Export solution and convergence CSV files\n"
+              << "  --help                                  Display this help message\n\n"
+              << "SA / TS Hyperparameters:\n"
+              << "  --alpha <val>                           SA temp multiplier / TS tenure factor\n"
+              << "  --beta <val>                            SA cooling rate / TS stop factor\n"
+              << "  --gamma <val>                           SA epoch factor\n"
+              << "  --delta <val>                           SA stop factor\n"
+              << "  --sample <N>                            Neighborhood sample size for TS (0 = full, default: 0)\n\n"
+              << "Genetic Algorithm Options:\n"
+              << "  --crossover <ox|pmx|cx>                 Crossover type (default: ox)\n"
+              << "  --mutation-type <insert|invert|swap>    Mutation operator (default: insert)\n"
+              << "  --islands <N>                           Number of islands beta (default: 1)\n"
+              << "  --pop <N>                               Population size per island gamma (default: 50)\n"
+              << "  --migration <N>                         Migration interval delta (default: 10)\n"
+              << "  --memetic <N>                           Memetic local search steps pi (default: 0)\n"
+              << "  --mutation-rate <val>                   Mutation rate sigma (default: 0.05)\n"
+              << "  --generations <N>                       Number of generations omega (default: 100)\n";
 }
 
 int main(int argc, char* argv[]) {
@@ -44,6 +55,16 @@ int main(int argc, char* argv[]) {
     double delta = -1.0;
     std::size_t sample_size = 0;
     uint64_t seed = 42;
+
+    // GA specific
+    std::string crossover_str = "ox";
+    std::string mutation_str = "insert";
+    std::size_t islands = 1;
+    std::size_t pop_size = 50;
+    std::size_t migration_interval = 10;
+    std::size_t memetic_steps = 0;
+    double mutation_rate = 0.05;
+    std::size_t generations = 100;
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
@@ -68,6 +89,22 @@ int main(int argc, char* argv[]) {
             seed = std::stoull(argv[++i]);
         } else if (arg == "--export" && i + 1 < argc) {
             export_prefix = argv[++i];
+        } else if (arg == "--crossover" && i + 1 < argc) {
+            crossover_str = argv[++i];
+        } else if (arg == "--mutation-type" && i + 1 < argc) {
+            mutation_str = argv[++i];
+        } else if (arg == "--islands" && i + 1 < argc) {
+            islands = std::stoull(argv[++i]);
+        } else if (arg == "--pop" && i + 1 < argc) {
+            pop_size = std::stoull(argv[++i]);
+        } else if (arg == "--migration" && i + 1 < argc) {
+            migration_interval = std::stoull(argv[++i]);
+        } else if (arg == "--memetic" && i + 1 < argc) {
+            memetic_steps = std::stoull(argv[++i]);
+        } else if (arg == "--mutation-rate" && i + 1 < argc) {
+            mutation_rate = std::stod(argv[++i]);
+        } else if (arg == "--generations" && i + 1 < argc) {
+            generations = std::stoull(argv[++i]);
         } else if (arg.rfind("--", 0) != 0 && tsp_path_str.empty()) {
             tsp_path_str = arg;
         }
@@ -122,6 +159,25 @@ int main(int argc, char* argv[]) {
             cfg.sample_size = sample_size;
             cfg.seed = seed;
             solver = std::make_unique<tsp::solvers::TabuSearch>(cfg);
+        } else if (solver_choice == "ga") {
+            tsp::solvers::GeneticAlgorithmConfig cfg;
+            if (crossover_str == "pmx") cfg.crossover = tsp::solvers::CrossoverType::PMX;
+            else if (crossover_str == "cx") cfg.crossover = tsp::solvers::CrossoverType::CX;
+            else cfg.crossover = tsp::solvers::CrossoverType::OX;
+
+            if (mutation_str == "swap") cfg.mutation = tsp::solvers::MutationType::Swap;
+            else if (mutation_str == "invert") cfg.mutation = tsp::solvers::MutationType::Invert;
+            else cfg.mutation = tsp::solvers::MutationType::Insert;
+
+            cfg.islands = islands;
+            cfg.population_per_island = pop_size;
+            cfg.migration_interval = migration_interval;
+            cfg.memetic_steps = memetic_steps;
+            cfg.mutation_rate = mutation_rate;
+            cfg.generations = generations;
+            cfg.seed = seed;
+
+            solver = std::make_unique<tsp::solvers::GeneticAlgorithm>(cfg);
         } else {
             tsp::solvers::LocalSearchConfig cfg;
             if (solver_choice == "ls_first") {

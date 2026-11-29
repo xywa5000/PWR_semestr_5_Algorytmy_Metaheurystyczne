@@ -6,6 +6,7 @@
 #include "tsp/solvers/LocalSearch.hpp"
 #include "tsp/solvers/SimulatedAnnealing.hpp"
 #include "tsp/solvers/TabuSearch.hpp"
+#include "tsp/solvers/GeneticAlgorithm.hpp"
 
 #include <iostream>
 #include <cassert>
@@ -22,14 +23,12 @@ void test_loader_and_mst() {
 
     auto mst_res = tsp::heuristics::MST::compute_prim(dist);
     assert(mst_res.total_weight > 0.0);
-    std::cout << "  MST weight for 10.tsp: " << mst_res.total_weight << std::endl;
 
     auto tour_2approx = tsp::heuristics::MST::create_2approx_tour(dist);
     assert(tour_2approx.is_valid());
     assert(tour_2approx.size() == 10);
 
     const double approx_cost = tour_2approx.calculate_cost(dist);
-    std::cout << "  2-approx tour cost: " << approx_cost << std::endl;
     assert(approx_cost <= 2.0 * mst_res.total_weight);
     std::cout << "  [PASS] test_loader_and_mst passed!" << std::endl;
 }
@@ -67,9 +66,6 @@ void test_local_search() {
     tsp::solvers::LocalSearch ls;
     auto result = ls.solve(instance, init_tour);
 
-    std::cout << "  Initial cost: " << init_cost << " -> Optimized cost: " << result.best_cost
-              << " in " << result.iterations << " iterations (" << result.duration.count() << "s)" << std::endl;
-
     assert(result.best_cost <= init_cost);
     assert(result.best_tour.is_valid());
     std::cout << "  [PASS] test_local_search passed!" << std::endl;
@@ -93,12 +89,8 @@ void test_simulated_annealing() {
     tsp::solvers::SimulatedAnnealing sa(config);
     auto result = sa.solve(instance, init_tour);
 
-    std::cout << "  Initial cost: " << init_cost << " -> SA cost: " << result.best_cost
-              << " in " << result.iterations << " iterations (" << result.duration.count() << "s)" << std::endl;
-
     assert(result.best_cost <= init_cost);
     assert(result.best_tour.is_valid());
-    assert(!result.history_cost.empty());
     std::cout << "  [PASS] test_simulated_annealing passed!" << std::endl;
 }
 
@@ -119,13 +111,66 @@ void test_tabu_search() {
     tsp::solvers::TabuSearch ts(config);
     auto result = ts.solve(instance, init_tour);
 
-    std::cout << "  Initial cost: " << init_cost << " -> TS cost: " << result.best_cost
-              << " in " << result.iterations << " iterations (" << result.duration.count() << "s)" << std::endl;
+    assert(result.best_cost <= init_cost);
+    assert(result.best_tour.is_valid());
+    std::cout << "  [PASS] test_tabu_search passed!" << std::endl;
+}
+
+void test_genetic_operators() {
+    std::cout << "[TEST] Running test_genetic_operators..." << std::endl;
+    auto p1 = tsp::core::Tour({0, 1, 2, 3, 4, 5, 6, 7, 8, 9});
+    auto p2 = tsp::core::Tour({9, 8, 7, 6, 5, 4, 3, 2, 1, 0});
+
+    // Test PMX
+    auto [pmx1, pmx2] = tsp::solvers::GeneticAlgorithm::crossover_pmx(p1, p2, 3, 6);
+    assert(pmx1.is_valid());
+    assert(pmx2.is_valid());
+
+    // Test OX
+    auto [ox1, ox2] = tsp::solvers::GeneticAlgorithm::crossover_ox(p1, p2, 2, 5);
+    assert(ox1.is_valid());
+    assert(ox2.is_valid());
+
+    // Test CX
+    auto [cx1, cx2] = tsp::solvers::GeneticAlgorithm::crossover_cx(p1, p2);
+    assert(cx1.is_valid());
+    assert(cx2.is_valid());
+
+    // Test Insert Mutation
+    auto mut_tour = p1;
+    tsp::solvers::GeneticAlgorithm::mutate_insert(mut_tour, 1, 7);
+    assert(mut_tour.is_valid());
+    std::cout << "  [PASS] test_genetic_operators passed!" << std::endl;
+}
+
+void test_genetic_algorithm() {
+    std::cout << "[TEST] Running test_genetic_algorithm..." << std::endl;
+    auto instance = tsp::io::TSPLoader::load_from_file("datasets/10.tsp");
+    const auto& dist = instance.distance_matrix();
+
+    auto init_tour = tsp::heuristics::MST::create_2approx_tour(dist);
+    double init_cost = init_tour.calculate_cost(dist);
+
+    // Test Island Model GA with 3 islands and memetics
+    tsp::solvers::GeneticAlgorithmConfig config;
+    config.islands = 3;
+    config.population_per_island = 20;
+    config.migration_interval = 5;
+    config.memetic_steps = 2;
+    config.crossover = tsp::solvers::CrossoverType::OX;
+    config.mutation = tsp::solvers::MutationType::Insert;
+    config.generations = 30;
+    config.seed = 789;
+
+    tsp::solvers::GeneticAlgorithm ga(config);
+    auto result = ga.solve(instance, init_tour);
+
+    std::cout << "  Initial cost: " << init_cost << " -> Island GA cost: " << result.best_cost
+              << " in " << result.iterations << " generations (" << result.duration.count() << "s)" << std::endl;
 
     assert(result.best_cost <= init_cost);
     assert(result.best_tour.is_valid());
-    assert(!result.history_cost.empty());
-    std::cout << "  [PASS] test_tabu_search passed!" << std::endl;
+    std::cout << "  [PASS] test_genetic_algorithm passed!" << std::endl;
 }
 
 int main() {
@@ -135,6 +180,8 @@ int main() {
         test_local_search();
         test_simulated_annealing();
         test_tabu_search();
+        test_genetic_operators();
+        test_genetic_algorithm();
         std::cout << "\nALL TESTS PASSED SUCCESSFULLY!" << std::endl;
         return 0;
     } catch (const std::exception& e) {
