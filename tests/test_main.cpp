@@ -4,6 +4,8 @@
 #include "tsp/io/CSVExporter.hpp"
 #include "tsp/heuristics/MST.hpp"
 #include "tsp/solvers/LocalSearch.hpp"
+#include "tsp/solvers/SimulatedAnnealing.hpp"
+#include "tsp/solvers/TabuSearch.hpp"
 
 #include <iostream>
 #include <cassert>
@@ -73,11 +75,66 @@ void test_local_search() {
     std::cout << "  [PASS] test_local_search passed!" << std::endl;
 }
 
+void test_simulated_annealing() {
+    std::cout << "[TEST] Running test_simulated_annealing..." << std::endl;
+    auto instance = tsp::io::TSPLoader::load_from_file("datasets/10.tsp");
+    const auto& dist = instance.distance_matrix();
+
+    auto init_tour = tsp::heuristics::MST::create_2approx_tour(dist);
+    double init_cost = init_tour.calculate_cost(dist);
+
+    tsp::solvers::SimulatedAnnealingConfig config;
+    config.alpha = 2.0;
+    config.beta = 0.95;
+    config.gamma = 1.0;
+    config.delta = 50.0;
+    config.seed = 123;
+
+    tsp::solvers::SimulatedAnnealing sa(config);
+    auto result = sa.solve(instance, init_tour);
+
+    std::cout << "  Initial cost: " << init_cost << " -> SA cost: " << result.best_cost
+              << " in " << result.iterations << " iterations (" << result.duration.count() << "s)" << std::endl;
+
+    assert(result.best_cost <= init_cost);
+    assert(result.best_tour.is_valid());
+    assert(!result.history_cost.empty());
+    std::cout << "  [PASS] test_simulated_annealing passed!" << std::endl;
+}
+
+void test_tabu_search() {
+    std::cout << "[TEST] Running test_tabu_search..." << std::endl;
+    auto instance = tsp::io::TSPLoader::load_from_file("datasets/10.tsp");
+    const auto& dist = instance.distance_matrix();
+
+    auto init_tour = tsp::heuristics::MST::create_2approx_tour(dist);
+    double init_cost = init_tour.calculate_cost(dist);
+
+    tsp::solvers::TabuSearchConfig config;
+    config.alpha = 0.5;
+    config.beta = 10.0;
+    config.use_aspiration = true;
+    config.seed = 456;
+
+    tsp::solvers::TabuSearch ts(config);
+    auto result = ts.solve(instance, init_tour);
+
+    std::cout << "  Initial cost: " << init_cost << " -> TS cost: " << result.best_cost
+              << " in " << result.iterations << " iterations (" << result.duration.count() << "s)" << std::endl;
+
+    assert(result.best_cost <= init_cost);
+    assert(result.best_tour.is_valid());
+    assert(!result.history_cost.empty());
+    std::cout << "  [PASS] test_tabu_search passed!" << std::endl;
+}
+
 int main() {
     try {
         test_loader_and_mst();
         test_delta_invert();
         test_local_search();
+        test_simulated_annealing();
+        test_tabu_search();
         std::cout << "\nALL TESTS PASSED SUCCESSFULLY!" << std::endl;
         return 0;
     } catch (const std::exception& e) {

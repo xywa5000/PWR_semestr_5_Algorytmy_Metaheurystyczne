@@ -4,6 +4,8 @@
 #include "tsp/io/CSVExporter.hpp"
 #include "tsp/heuristics/MST.hpp"
 #include "tsp/solvers/LocalSearch.hpp"
+#include "tsp/solvers/SimulatedAnnealing.hpp"
+#include "tsp/solvers/TabuSearch.hpp"
 
 #include <iostream>
 #include <string>
@@ -13,10 +15,16 @@
 void print_usage(const char* prog_name) {
     std::cout << "Usage: " << prog_name << " <path_to_tsp_file> [options]\n\n"
               << "Options:\n"
-              << "  --solver <ls_best|ls_first|mst>   Select algorithm (default: ls_best)\n"
-              << "  --init <mst|random>               Initial solution method (default: mst)\n"
-              << "  --export <prefix>                 Export solution and convergence CSV files\n"
-              << "  --help                            Display this help message\n";
+              << "  --solver <ls_best|ls_first|sa|ts|mst> Select algorithm (default: ls_best)\n"
+              << "  --init <mst|random>                   Initial solution method (default: mst)\n"
+              << "  --alpha <val>                         Hyperparameter alpha (SA temp multiplier / TS tenure factor)\n"
+              << "  --beta <val>                          Hyperparameter beta (SA cooling rate / TS stop factor)\n"
+              << "  --gamma <val>                         Hyperparameter gamma (SA epoch factor)\n"
+              << "  --delta <val>                         Hyperparameter delta (SA stop factor)\n"
+              << "  --sample <N>                          Neighborhood sample size for TS (0 = full, default: 0)\n"
+              << "  --seed <N>                            Random seed (default: 42)\n"
+              << "  --export <prefix>                     Export solution and convergence CSV files\n"
+              << "  --help                                Display this help message\n";
 }
 
 int main(int argc, char* argv[]) {
@@ -30,6 +38,13 @@ int main(int argc, char* argv[]) {
     std::string init_choice = "mst";
     std::string export_prefix;
 
+    double alpha = -1.0;
+    double beta = -1.0;
+    double gamma = -1.0;
+    double delta = -1.0;
+    std::size_t sample_size = 0;
+    uint64_t seed = 42;
+
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
         if (arg == "--help" || arg == "-h") {
@@ -39,6 +54,18 @@ int main(int argc, char* argv[]) {
             solver_choice = argv[++i];
         } else if (arg == "--init" && i + 1 < argc) {
             init_choice = argv[++i];
+        } else if (arg == "--alpha" && i + 1 < argc) {
+            alpha = std::stod(argv[++i]);
+        } else if (arg == "--beta" && i + 1 < argc) {
+            beta = std::stod(argv[++i]);
+        } else if (arg == "--gamma" && i + 1 < argc) {
+            gamma = std::stod(argv[++i]);
+        } else if (arg == "--delta" && i + 1 < argc) {
+            delta = std::stod(argv[++i]);
+        } else if (arg == "--sample" && i + 1 < argc) {
+            sample_size = std::stoull(argv[++i]);
+        } else if (arg == "--seed" && i + 1 < argc) {
+            seed = std::stoull(argv[++i]);
         } else if (arg == "--export" && i + 1 < argc) {
             export_prefix = argv[++i];
         } else if (arg.rfind("--", 0) != 0 && tsp_path_str.empty()) {
@@ -63,7 +90,7 @@ int main(int argc, char* argv[]) {
         // 1. Initial solution
         tsp::core::Tour initial_tour;
         if (init_choice == "random") {
-            std::mt19937_64 rng(1337);
+            std::mt19937_64 rng(seed);
             initial_tour = tsp::core::Tour::create_random(instance.dimension(), rng);
         } else {
             initial_tour = tsp::heuristics::MST::create_2approx_tour(dist);
@@ -77,18 +104,36 @@ int main(int argc, char* argv[]) {
             return 0;
         }
 
-        // 2. Configure solver
-        tsp::solvers::LocalSearchConfig config;
-        if (solver_choice == "ls_first") {
-            config.type = tsp::solvers::LocalSearchType::FirstImprovement;
+        // 2. Select and configure solver
+        std::unique_ptr<tsp::solvers::ITSPSolver> solver;
+
+        if (solver_choice == "sa") {
+            tsp::solvers::SimulatedAnnealingConfig cfg;
+            if (alpha > 0.0) cfg.alpha = alpha;
+            if (beta > 0.0) cfg.beta = beta;
+            if (gamma > 0.0) cfg.gamma = gamma;
+            if (delta > 0.0) cfg.delta = delta;
+            cfg.seed = seed;
+            solver = std::make_unique<tsp::solvers::SimulatedAnnealing>(cfg);
+        } else if (solver_choice == "ts") {
+            tsp::solvers::TabuSearchConfig cfg;
+            if (alpha > 0.0) cfg.alpha = alpha;
+            if (beta > 0.0) cfg.beta = beta;
+            cfg.sample_size = sample_size;
+            cfg.seed = seed;
+            solver = std::make_unique<tsp::solvers::TabuSearch>(cfg);
         } else {
-            config.type = tsp::solvers::LocalSearchType::BestImprovement;
+            tsp::solvers::LocalSearchConfig cfg;
+            if (solver_choice == "ls_first") {
+                cfg.type = tsp::solvers::LocalSearchType::FirstImprovement;
+            } else {
+                cfg.type = tsp::solvers::LocalSearchType::BestImprovement;
+            }
+            solver = std::make_unique<tsp::solvers::LocalSearch>(cfg);
         }
 
-        tsp::solvers::LocalSearch solver(config);
-        std::cout << "Running solver: " << solver.name() << " ...\n";
-
-        auto result = solver.solve(instance, initial_tour);
+        std::cout << "Running solver: " << solver->name() << " ...\n";
+        auto result = solver->solve(instance, initial_tour);
 
         std::cout << "\n================ RESULT ================\n"
                   << "Best Cost:       " << result.best_cost << "\n"
