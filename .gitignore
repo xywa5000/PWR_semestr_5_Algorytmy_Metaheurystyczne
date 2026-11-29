@@ -1,0 +1,22 @@
+# Build & Binaries
+build/
+bin/
+*.exe
+*.o
+*.obj
+*.a
+*.lib
+
+# Output results
+analysis/results/*.csv
+
+# Python cache & Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# IDE & Editor files
+.vscode/
+.vs/
+*.swp
+*.user
